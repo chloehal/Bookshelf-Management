@@ -56,3 +56,18 @@ CREATE TABLE IF NOT EXISTS reading_log (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS reading_plan (
+  id TINYINT UNSIGNED PRIMARY KEY,
+  start_date DATE NOT NULL,
+  pages_per_day INT UNSIGNED NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reading_plan_books (
+  book_id INT NOT NULL PRIMARY KEY,
+  period_key CHAR(7) NOT NULL,
+  position INT NOT NULL DEFAULT 0,
+  added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX reading_plan_books_period (period_key, position),
+  FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
+);

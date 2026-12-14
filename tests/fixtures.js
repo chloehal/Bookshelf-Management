@@ -110,6 +110,12 @@ export const fixture = {
     },
   ],
   challenge: { id: 1, year: 2026, goal: 12, books: [] },
+  plan: {
+    start_date: "2027-01-01",
+    pages_per_day: 45,
+    books: [{ book_id: 1, period_key: "2027-01", position: 1 }],
+    logs: [],
+  },
   log: [
     {
       log_date: "2026-09-08",

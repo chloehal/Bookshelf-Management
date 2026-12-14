@@ -9,6 +9,7 @@ import {
   Heart,
   ChartNoAxesCombined,
   ChevronRight,
+  Target,
 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import {
@@ -73,6 +74,14 @@ export function ReadingPage({ data, openBook, openModal, navigate }) {
         </TabsContent>
       </Tabs>
       <div className="more-grid reading-links">
+        <button onClick={() => navigate("objectif")}>
+          <Target />
+          <span>
+            <strong>Objectif mensuel</strong>
+            <small>Un livre par semaine, compté en pages</small>
+          </span>
+          <ChevronRight />
+        </button>
         <button onClick={() => navigate("challenge")}>
           <Trophy />
           <span>
