@@ -17,7 +17,9 @@ http
             ? data.loans
             : name === "challenge.php"
               ? data.challenge
-              : action === "heatmap"
+              : name === "plan.php"
+                ? data.plan
+                : action === "heatmap"
                 ? data.log
                 : data.current;
       return res.end(JSON.stringify(result));
@@ -99,6 +101,32 @@ http
             goal: body.goal,
             books: [],
           };
+      }
+      if (name === "plan.php") {
+        const plan = data.plan;
+        if (body.action === "settings") plan.pages_per_day = body.pages_per_day;
+        if (body.action === "add")
+          plan.books.push({
+            book_id: body.book_id,
+            period_key: body.period_key,
+            position:
+              Math.max(
+                0,
+                ...plan.books
+                  .filter((e) => e.period_key === body.period_key)
+                  .map((e) => e.position),
+              ) + 1,
+          });
+        if (body.action === "remove")
+          plan.books = plan.books.filter((e) => e.book_id !== body.book_id);
+        if (body.action === "move") {
+          const entry = plan.books.find((e) => e.book_id === body.book_id);
+          const siblings = plan.books
+            .filter((e) => e.period_key === entry.period_key)
+            .sort((a, b) => a.position - b.position);
+          const other = siblings[siblings.indexOf(entry) + (body.direction === "up" ? -1 : 1)];
+          if (other) [entry.position, other.position] = [other.position, entry.position];
+        }
       }
       res.end(JSON.stringify({ success: true }));
     } catch {

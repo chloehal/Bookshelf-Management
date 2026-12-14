@@ -41,14 +41,14 @@ test("préserve les méthodes et champs PHP pour progression, prêt et wishlist"
     ["/api/wishlist.php", "POST", { id: 3 }],
   ]);
 });
-test("charge les cinq ressources existantes sans mutation", async () => {
+test("charge les six ressources sans mutation", async () => {
   const calls = [];
   const api = createApi(async (url, init) => {
     calls.push([url, init.method]);
     return Response.json(url.includes("challenge") ? null : []);
   });
   const data = await api.load();
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 6);
   assert.ok(calls.every(([, method]) => method === "GET"));
   assert.deepEqual(data, {
     books: [],
@@ -56,6 +56,7 @@ test("charge les cinq ressources existantes sans mutation", async () => {
     loans: [],
     challenge: null,
     log: [],
+    plan: null,
   });
 });
 

@@ -7,6 +7,7 @@ import {
   Ellipsis,
   Heart,
   Trophy,
+  Target,
   Shuffle,
   ChartNoAxesCombined,
   ChevronRight,
@@ -28,6 +29,7 @@ import {
   QuizPage,
 } from "./pages/reading";
 import { StatsPage } from "./pages/stats";
+import { PlanPage } from "./pages/plan";
 import { api } from "./lib/api";
 const navigation = [
   ["home", "Aujourd’hui", House],
@@ -136,6 +138,7 @@ export default function App() {
   const active = [
     "wishlist",
     "challenge",
+    "objectif",
     "quiz",
     "stats",
     "import",
@@ -157,6 +160,7 @@ export default function App() {
   };
   const extra = [
     ["wishlist", "Mes envies", "Les livres que tu aimerais avoir", Heart],
+    ["objectif", "Objectif mensuel", "Un livre par semaine, compté en pages", Target],
     ["challenge", "Mon challenge", "Une année, des histoires", Trophy],
     ["stats", "Mes statistiques", "Retrouver ton rythme", ChartNoAxesCombined],
     ["quiz", "Que lire ensuite ?", "Laisser parler tes envies", Shuffle],
@@ -281,6 +285,7 @@ export default function App() {
               {page === "reading" && <ReadingPage {...props} />}
               {page === "loans" && <LoansPage {...props} />}
               {page === "challenge" && <ChallengePage {...props} />}
+              {page === "objectif" && <PlanPage {...props} />}
               {page === "quiz" && <QuizPage {...props} />}
               {page === "stats" && <StatsPage {...props} />}
               {(page === "import" || page === "reconciliation") && (
@@ -322,6 +327,7 @@ export default function App() {
                 "reading",
                 "loans",
                 "challenge",
+                "objectif",
                 "quiz",
                 "stats",
                 "more",

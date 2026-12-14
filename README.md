@@ -9,6 +9,7 @@ Application web de gestion de bibliothèque personnelle avec challenge de lectur
 - **Marquer comme lu / noter** : suivre ses lectures et attribuer des notes sur 5 étoiles
 - **Wishlist** : gérer une liste de livres souhaités et les marquer comme achetés
 - **Challenge de lecture** : se fixer un objectif annuel, suivre sa progression avec roulette et jokers
+- **Objectif mensuel** : un livre par semaine compté en pages (à partir du 1er janvier 2027), sélection libre par mois avec paliers hebdomadaires cumulés et suggestions selon les pages restantes
 - **Quiz lecture** : quiz en élimination directe entre genres pour trouver quoi lire
 - **Emprunts** : noter qui emprunte quel livre, depuis quand, et marquer les retours
 - **Statistiques** : tableaux de bord avec jauges, graphiques, records et classements

@@ -15,7 +15,9 @@ async function setup(page) {
             ? data.loans
             : name === "challenge.php"
               ? data.challenge
-              : url.searchParams.get("action") === "heatmap"
+              : name === "plan.php"
+                ? data.plan
+                : url.searchParams.get("action") === "heatmap"
                 ? data.log
                 : data.current;
       return route.fulfill({ json: result });
@@ -205,6 +207,7 @@ test("toutes les rubriques restent accessibles sur ordinateur", async ({
     "more",
     "wishlist",
     "challenge",
+    "objectif",
     "stats",
     "quiz",
   ]) {

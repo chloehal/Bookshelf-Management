@@ -33,16 +33,25 @@ export function createApi(fetcher = (...args) => fetch(...args)) {
   return {
     request,
     async load() {
-      const [books, current, loans, challenge, log] = await Promise.all([
+      const [books, current, loans, challenge, log, plan] = await Promise.all([
         request("books.php"),
         request("reading.php?action=current"),
         request("loans.php"),
         request("challenge.php"),
         request("reading.php?action=heatmap"),
+        // L’objectif mensuel reste facultatif : une erreur ne bloque pas la bibliothèque.
+        request("plan.php").catch(() => null),
       ]);
       if (![books, current, loans, log].every(Array.isArray))
         throw new Error("Les données reçues sont incomplètes. Réessaie.");
-      return { books, current, loans, challenge, log };
+      return {
+        books,
+        current,
+        loans,
+        challenge,
+        log,
+        plan: plan && Array.isArray(plan.books) ? plan : null,
+      };
     },
     saveBook: (book, id) =>
       request("books.php", id ? "PUT" : "POST", {
@@ -69,6 +78,10 @@ export function createApi(fetcher = (...args) => fetch(...args)) {
     deleteLoan: (id) => request("loans.php", "DELETE", { id }),
     createChallenge: (goal) => request("challenge.php", "POST", { goal }),
     deleteChallenge: () => request("challenge.php", "DELETE"),
+    planBook: (action, book_id, extra = {}) =>
+      request("plan.php", "POST", { action, book_id, ...extra }),
+    planSettings: (pages_per_day) =>
+      request("plan.php", "POST", { action: "settings", pages_per_day }),
     challengeBook: (action, book_id) =>
       request(`challenge.php?action=${action}_book`, "POST", { book_id }),
   };
