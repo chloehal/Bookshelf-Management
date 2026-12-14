@@ -43,6 +43,22 @@ const longDate = (iso) =>
   }).format(new Date(`${iso}T12:00:00`));
 
 const SHORT_MONTHS = ["Janv", "Févr", "Mars", "Avr", "Mai", "Juin", "Juil", "Août", "Sept", "Oct", "Nov", "Déc"];
+const PAGE_SIZE = 8;
+const SUGGESTION_GROUPS = [
+  ["fit", "Dans la cible"],
+  ["shorter", "Plus courts"],
+  ["longer", "Plus longs"],
+];
+function impactLabel(impact, band) {
+  if (impact.kind === "next")
+    return `puis ~${pages(impact.perBook)} par livre`;
+  if (impact.kind === "covered")
+    return `cible atteinte, ${impact.slots > 1 ? `${impact.slots} livres courts ensuite` : "un livre court ensuite"}`;
+  if (Math.abs(impact.diff) <= band / 2) return "pile la cible";
+  return impact.diff > 0
+    ? `${pages(impact.diff)} au-dessus de la cible`
+    : `${pages(-impact.diff)} sous la cible`;
+}
 const weekStatus = {
   done: ["Palier atteint", "is-done"],
   missed: ["Palier manqué", "is-missed"],
@@ -64,6 +80,8 @@ export function PlanPage({ data, openBook, run, busy }) {
   );
   const [query, setQuery] = useState("");
   const [rate, setRate] = useState(null);
+  const [group, setGroup] = useState(null);
+  const [shown, setShown] = useState(PAGE_SIZE);
   if (!plan)
     return (
       <>
@@ -82,6 +100,10 @@ export function PlanPage({ data, openBook, run, busy }) {
   const suggestions = summary.locked
     ? null
     : suggestionsFor(summary, data.books, plannedIds);
+  const activeGroup =
+    group ||
+    SUGGESTION_GROUPS.map(([id]) => id).find((id) => suggestions?.groups[id].length) ||
+    "fit";
   const found = summary.locked ? [] : searchBooks(data.books, plannedIds, query);
   const year = +key.slice(0, 4);
   const overview = Array.from({ length: 12 }, (_, i) => {
@@ -377,29 +399,57 @@ export function PlanPage({ data, openBook, run, busy }) {
             </>
           )}
 
-          {suggestions?.books.length > 0 && (
+          {suggestions?.ideal && (
             <>
               <div className="section-title">
                 <h2>Suggestions</h2>
                 <span className="small-label">
-                  Autour de {pages(suggestions.ideal)}
+                  Taille idéale : {pages(suggestions.ideal)} (± {suggestions.band})
                 </span>
               </div>
-              <div className="paper-card">
-                {suggestions.books.map((b) => (
-                  <BookRow key={b.id} book={b} onOpen={openBook}>
-                    <span className="small-label">{pages(b.page_count)}</span>
-                    <Button
-                      variant="ghost"
-                      disabled={busy}
-                      aria-label={`Ajouter ${b.title} à ${period.label}`}
-                      onClick={() => add(b)}
-                    >
-                      <Plus size={15} /> Ajouter
-                    </Button>
-                  </BookRow>
+              <div className="filter-pills plan-groups" role="group" aria-label="Taille des livres suggérés">
+                {SUGGESTION_GROUPS.map(([id, label]) => (
+                  <button
+                    key={id}
+                    aria-pressed={activeGroup === id}
+                    onClick={() => {
+                      setGroup(id);
+                      setShown(PAGE_SIZE);
+                    }}
+                  >
+                    {label} ({suggestions.groups[id].length})
+                  </button>
                 ))}
               </div>
+              {suggestions.groups[activeGroup].length ? (
+                <div className="paper-card">
+                  {suggestions.groups[activeGroup].slice(0, shown).map(({ book: b, impact }) => (
+                    <BookRow key={b.id} book={b} onOpen={openBook}>
+                      <span className="plan-slot-meta">
+                        <strong>{pages(b.page_count)}</strong>
+                        <small>{impactLabel(impact, suggestions.band)}</small>
+                      </span>
+                      <Button
+                        variant="ghost"
+                        disabled={busy}
+                        aria-label={`Ajouter ${b.title} à ${period.label}`}
+                        onClick={() => add(b)}
+                      >
+                        <Plus size={15} /> Ajouter
+                      </Button>
+                    </BookRow>
+                  ))}
+                  {suggestions.groups[activeGroup].length > shown && (
+                    <div className="plan-more">
+                      <Button variant="ghost" onClick={() => setShown(shown + PAGE_SIZE)}>
+                        Voir plus ({suggestions.groups[activeGroup].length - shown} restants)
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="plan-hint">Aucun livre de ta pile à lire dans cette taille.</p>
+              )}
             </>
           )}
 

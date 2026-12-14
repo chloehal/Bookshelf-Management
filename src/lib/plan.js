@@ -193,22 +193,43 @@ export function summarizePeriod({ period, plan, books, today }) {
 const firstGenre = (book) => String(book.genres?.[0] || "").toLocaleLowerCase("fr");
 
 // Livres de la pile à lire, classés selon la taille idéale pour remplir le mois.
-export function suggestionsFor(summary, books, plannedIds, limit = 6) {
+// Ce qu’un livre implique pour le reste du mois s’il est ajouté.
+export function impactOf(summary, pages) {
+  const remaining = summary.remaining - pages,
+    slots = summary.openSlots - 1;
+  if (slots > 0)
+    return remaining > 0
+      ? { kind: "next", perBook: Math.round(remaining / slots), slots }
+      : { kind: "covered", slots };
+  return { kind: "last", diff: -remaining };
+}
+
+// Toute la pile à lire, rangée par taille autour de la taille idéale pour remplir le mois.
+export function suggestionsFor(summary, books, plannedIds) {
   const used = new Set(plannedIds);
   const genres = new Set(summary.entries.map((e) => firstGenre(e.book)));
   const pool = books.filter(
     (b) => !b.is_read && !b.is_wishlist && bookPages(b) > 0 && !used.has(b.id),
   );
   const slots = summary.openSlots;
-  if (!pool.length || (summary.remaining <= 0 && !slots))
-    return { ideal: null, books: [], pairs: [] };
-  // Cible déjà couverte mais semaines encore libres : on propose des livres courts.
+  const empty = { ideal: null, band: 0, groups: { fit: [], shorter: [], longer: [] }, pairs: [] };
+  if (!pool.length) return empty;
+  // Cible déjà couverte mais semaines encore libres : on vise des livres courts.
   const ideal = Math.max(80, Math.round(summary.remaining / Math.max(1, slots)));
+  const band = Math.max(50, Math.round(ideal * 0.15));
+  // À taille égale, un genre absent du mois passe devant (sans jamais être exclu).
   const score = (b) =>
-    Math.abs(bookPages(b) - ideal) + (genres.has(firstGenre(b)) ? 60 : 0);
-  const ranked = [...pool].sort((a, b) => score(a) - score(b));
+    Math.abs(bookPages(b) - ideal) + (genres.has(firstGenre(b)) ? 25 : 0);
+  const groups = { fit: [], shorter: [], longer: [] };
+  for (const book of [...pool].sort((a, b) => score(a) - score(b))) {
+    const gap = bookPages(book) - ideal;
+    const item = { book, impact: impactOf(summary, bookPages(book)) };
+    if (Math.abs(gap) <= band) groups.fit.push(item);
+    else if (gap < 0) groups.shorter.push(item);
+    else groups.longer.push(item);
+  }
   let pairs = [];
-  if (slots === 2) {
+  if (slots === 2 && summary.remaining > 0) {
     // Un gros + un petit : les duos qui tombent le plus près du reste à combler.
     const candidates = [...pool].sort((a, b) => bookPages(a) - bookPages(b));
     for (let i = 0; i < candidates.length; i++)
@@ -228,7 +249,7 @@ export function suggestionsFor(summary, books, plannedIds, limit = 6) {
       .sort((x, y) => x.gap - y.gap)
       .slice(0, 3);
   }
-  return { ideal, books: ranked.slice(0, limit), pairs };
+  return { ideal, band, groups, pairs };
 }
 
 export function searchBooks(books, plannedIds, query, limit = 8) {

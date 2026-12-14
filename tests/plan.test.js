@@ -153,8 +153,22 @@ test("les suggestions visent la taille idéale et proposent des duos gros + peti
   const result = suggestionsFor(s, books, [1, 2]);
   assert.equal(s.remaining, 1260 - 600);
   assert.equal(result.ideal, 330);
-  assert.equal(result.books[0].id, 5); // 340 p., genre absent du mois
-  assert.ok(!result.books.some((b) => b.id === 6)); // déjà lu
+  const ids = (group) => result.groups[group].map((i) => i.book.id);
+  // Toute la pile non lue est proposée, rangée par taille autour de 330 p.
+  assert.deepEqual(ids("fit"), [5, 4]); // à taille égale, le genre absent du mois passe devant
+  assert.deepEqual(ids("longer"), [3]);
+  assert.deepEqual(ids("shorter"), []);
+  assert.ok(![...ids("fit"), ...ids("longer")].includes(6)); // déjà lu
+  assert.deepEqual(result.groups.longer[0].impact, { kind: "next", perBook: 60, slots: 1 });
   assert.deepEqual(result.pairs[0].books.map((b) => b.id), [3, 4]);
   assert.ok(result.pairs.every((p) => p.books.length === 2));
+});
+
+test("l’impact d’un livre indique ce qu’il reste pour les semaines suivantes", async () => {
+  const { impactOf } = await import("../src/lib/plan.js");
+  const summary = { remaining: 900, openSlots: 3 };
+  assert.deepEqual(impactOf(summary, 300), { kind: "next", perBook: 300, slots: 2 });
+  assert.deepEqual(impactOf(summary, 950), { kind: "covered", slots: 2 });
+  assert.deepEqual(impactOf({ remaining: 300, openSlots: 1 }, 340), { kind: "last", diff: 40 });
+  assert.deepEqual(impactOf({ remaining: 300, openSlots: 1 }, 250), { kind: "last", diff: -50 });
 });
