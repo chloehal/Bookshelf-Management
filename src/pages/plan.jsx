@@ -43,6 +43,17 @@ const longDate = (iso) =>
   }).format(new Date(`${iso}T12:00:00`));
 
 const SHORT_MONTHS = ["Janv", "Févr", "Mars", "Avr", "Mai", "Juin", "Juil", "Août", "Sept", "Oct", "Nov", "Déc"];
+function Genres({ book }) {
+  const genres = (book.genres || []).slice(0, 3);
+  if (!genres.length) return null;
+  return (
+    <span className="plan-genres">
+      {genres.map((g) => (
+        <span key={g}>{g}</span>
+      ))}
+    </span>
+  );
+}
 const PAGE_SIZE = 8;
 const SUGGESTION_GROUPS = [
   ["fit", "Dans la cible"],
@@ -372,7 +383,7 @@ export function PlanPage({ data, openBook, run, busy }) {
                 {suggestions.pairs.map((pair) => (
                   <article key={pair.books.map((b) => b.id).join("-")} className="paper-card plan-pair">
                     {pair.books.map((b) => (
-                      <BookRow key={b.id} book={b} onOpen={openBook}>
+                      <BookRow key={b.id} book={b} onOpen={openBook} detail={<Genres book={b} />}>
                         <span className="small-label">{pages(b.page_count)}</span>
                       </BookRow>
                     ))}
@@ -424,7 +435,7 @@ export function PlanPage({ data, openBook, run, busy }) {
               {suggestions.groups[activeGroup].length ? (
                 <div className="paper-card">
                   {suggestions.groups[activeGroup].slice(0, shown).map(({ book: b, impact }) => (
-                    <BookRow key={b.id} book={b} onOpen={openBook}>
+                    <BookRow key={b.id} book={b} onOpen={openBook} detail={<Genres book={b} />}>
                       <span className="plan-slot-meta">
                         <strong>{pages(b.page_count)}</strong>
                         <small>{impactLabel(impact, suggestions.band)}</small>
@@ -468,7 +479,7 @@ export function PlanPage({ data, openBook, run, busy }) {
           {found.length > 0 && (
             <div className="paper-card">
               {found.map((b) => (
-                <BookRow key={b.id} book={b} onOpen={openBook}>
+                <BookRow key={b.id} book={b} onOpen={openBook} detail={<Genres book={b} />}>
                   <span className="small-label">
                     {b.page_count ? pages(b.page_count) : "pages ?"}
                   </span>
