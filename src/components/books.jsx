@@ -154,7 +154,7 @@ export function BookCard({ book, onOpen, current, loan, onSaveAudio, busy }) {
     </Card>
   );
 }
-export function BookRow({ book, onOpen, children }) {
+export function BookRow({ book, onOpen, children, detail }) {
   return (
     <div className="book-row">
       <button
@@ -167,6 +167,7 @@ export function BookRow({ book, onOpen, children }) {
         <span>
           <strong>{book.title}</strong>
           <small>{book.author}</small>
+          {detail}
         </span>
       </button>
       {children}
