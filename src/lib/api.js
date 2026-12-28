@@ -80,6 +80,8 @@ export function createApi(fetcher = (...args) => fetch(...args)) {
     deleteChallenge: () => request("challenge.php", "DELETE"),
     planBook: (action, book_id, extra = {}) =>
       request("plan.php", "POST", { action, book_id, ...extra }),
+    planRows: (period_key, extra_rows) =>
+      request("plan.php", "POST", { action: "rows", period_key, extra_rows }),
     planSettings: (pages_per_day) =>
       request("plan.php", "POST", { action: "settings", pages_per_day }),
     challengeBook: (action, book_id) =>

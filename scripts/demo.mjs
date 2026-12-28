@@ -105,6 +105,11 @@ http
       if (name === "plan.php") {
         const plan = data.plan;
         if (body.action === "settings") plan.pages_per_day = body.pages_per_day;
+        if (body.action === "rows")
+          plan.rows = [
+            ...(plan.rows || []).filter((r) => r.period_key !== body.period_key),
+            { period_key: body.period_key, extra_rows: body.extra_rows },
+          ];
         if (body.action === "add")
           plan.books.push({
             book_id: body.book_id,

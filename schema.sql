@@ -71,3 +71,8 @@ CREATE TABLE IF NOT EXISTS reading_plan_books (
   INDEX reading_plan_books_period (period_key, position),
   FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS reading_plan_rows (
+  period_key CHAR(7) NOT NULL PRIMARY KEY,
+  extra_rows TINYINT UNSIGNED NOT NULL DEFAULT 0
+);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -20,6 +20,7 @@ import { api } from "../lib/api";
 import {
   daysBetween,
   keyForDate,
+  MAX_EXTRA_ROWS,
   periodFor,
   periodKey,
   searchBooks,
@@ -90,6 +91,7 @@ export function PlanPage({ data, openBook, run, busy }) {
     plan ? keyForDate(today, plan.start_date) : null,
   );
   const [query, setQuery] = useState("");
+  const searchRef = useRef(null);
   const [rate, setRate] = useState(null);
   const [group, setGroup] = useState(null);
   const [shown, setShown] = useState(PAGE_SIZE);
@@ -164,11 +166,17 @@ export function PlanPage({ data, openBook, run, busy }) {
   else if (summary.remaining > 0)
     selectionHint = `Chaque semaine a son livre, mais il manque ${pages(summary.remaining)} par rapport à la cible : remplace un livre par un plus long ou ajoute un petit bonus.`;
   else if (summary.openSlots > 0)
-    selectionHint = `La cible est déjà couverte : pour ${summary.openSlots > 1 ? "les semaines restantes" : "la semaine restante"}, choisis plutôt un livre court.`;
+    selectionHint = `La cible est déjà couverte : pour ${summary.openSlots > 1 ? "les lignes restantes, choisis plutôt des livres courts" : "la ligne restante, choisis plutôt un livre court"}.`;
   else
     selectionHint = `Sélection complète${summary.remaining < 0 ? ` (${pages(-summary.remaining)} au-dessus de la cible)` : ""}.`;
 
-  const slots = Math.max(period.weeks.length, summary.entries.length);
+  const extraRows = summary.rows - period.weeks.length;
+  const setExtraRows = (count, message) =>
+    run(() => api.planRows(key, count), message);
+  const chooseBook = () => {
+    searchRef.current?.scrollIntoView({ block: "center" });
+    searchRef.current?.focus({ preventScroll: true });
+  };
 
   return (
     <>
@@ -189,7 +197,7 @@ export function PlanPage({ data, openBook, run, busy }) {
             >
               <strong>{SHORT_MONTHS[s.period.month - 1]}</strong>
               <small>
-                {s.entries.length}/{s.period.weeks.length}
+                {s.entries.length}/{s.rows}
               </small>
               <span
                 className="plan-month-bar"
@@ -284,14 +292,31 @@ export function PlanPage({ data, openBook, run, busy }) {
       <p className="plan-hint">{selectionHint}</p>
 
       <div className="paper-card plan-list">
-        {Array.from({ length: slots }, (_, i) => {
+        {Array.from({ length: summary.rows }, (_, i) => {
           const entry = summary.entries[i];
           const slotLabel = i < period.weeks.length ? `Semaine ${i + 1}` : "Bonus";
           if (!entry)
             return (
               <div key={`empty-${i}`} className="plan-slot is-empty">
                 <span className="plan-slot-label">{slotLabel}</span>
-                <span className="plan-slot-empty">Livre à choisir</span>
+                {summary.locked ? (
+                  <span className="plan-slot-empty">Livre à choisir</span>
+                ) : (
+                  <button type="button" className="plan-slot-empty" onClick={chooseBook}>
+                    Livre à choisir
+                  </button>
+                )}
+                {!summary.locked && i >= period.weeks.length && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={busy}
+                    aria-label={`Supprimer la ligne ${i + 1}`}
+                    onClick={() => setExtraRows(extraRows - 1, "Ligne supprimée.")}
+                  >
+                    <Trash2 size={15} />
+                  </Button>
+                )}
               </div>
             );
           const total = Number(entry.book.page_count) || 0;
@@ -351,6 +376,17 @@ export function PlanPage({ data, openBook, run, busy }) {
             </div>
           );
         })}
+        {!summary.locked && (
+          <div className="plan-more">
+            <Button
+              variant="ghost"
+              disabled={busy || extraRows >= MAX_EXTRA_ROWS}
+              onClick={() => setExtraRows(extraRows + 1, "Ligne ajoutée.")}
+            >
+              <Plus size={15} /> Ajouter une ligne
+            </Button>
+          </div>
+        )}
       </div>
 
       {suspended.length > 0 && (
@@ -376,7 +412,7 @@ export function PlanPage({ data, openBook, run, busy }) {
               <div className="section-title">
                 <h2>Un gros + un petit</h2>
                 <span className="small-label">
-                  Pour combler {pages(summary.remaining)} en 2 semaines
+                  Pour combler {pages(summary.remaining)} en 2 livres
                 </span>
               </div>
               <div className="plan-pairs">
@@ -470,6 +506,7 @@ export function PlanPage({ data, openBook, run, busy }) {
           <label className="plan-search">
             <Search size={16} />
             <Input
+              ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Titre ou auteur dans ta pile à lire"

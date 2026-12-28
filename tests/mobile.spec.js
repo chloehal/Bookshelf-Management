@@ -52,6 +52,8 @@ async function setup(page) {
       data.current = data.current.filter((b) => b.book_id !== body.book_id);
       data.books.find((b) => b.id === body.book_id).is_read = true;
     }
+    if (name === "plan.php" && body.action === "rows")
+      data.plan.rows = [{ period_key: body.period_key, extra_rows: body.extra_rows }];
     if (name === "wishlist.php")
       data.books.find((b) => b.id === body.id).is_wishlist = false;
     if (name === "loans.php" && body.action === "return")
@@ -376,3 +378,21 @@ for (const viewport of [
     await expect(dialog).toHaveCount(0);
   });
 }
+
+test("on peut ajouter et supprimer des lignes dans l’objectif mensuel", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2027-01-10T12:00:00"));
+  await setup(page);
+  await page.goto("/#/objectif");
+  const lines = page.locator(".plan-slot");
+  await expect(lines).toHaveCount(4);
+  await page.getByRole("button", { name: "Ajouter une ligne" }).click();
+  await expect(lines).toHaveCount(5);
+  await page.reload();
+  await expect(lines).toHaveCount(5);
+  await lines.last().getByRole("button", { name: "Livre à choisir" }).click();
+  await expect(page.getByLabel("Chercher un livre à ajouter")).toBeFocused();
+  await page.getByRole("button", { name: "Supprimer la ligne 5" }).click();
+  await expect(lines).toHaveCount(4);
+});
