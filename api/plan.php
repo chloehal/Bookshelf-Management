@@ -5,6 +5,7 @@ require_once __DIR__ . '/config.php';
 
 const PLAN_START = '2027-01-01';
 const PLAN_DEFAULT_RATE = 45;
+const PLAN_MAX_EXTRA_ROWS = 20;
 
 $pdo->exec("CREATE TABLE IF NOT EXISTS reading_plan (
     id TINYINT UNSIGNED PRIMARY KEY,
@@ -19,6 +20,11 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS reading_plan_books (
     INDEX reading_plan_books_period (period_key, position),
     FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
 )");
+// Lignes ajoutées à la main, en plus d’un livre par semaine.
+$pdo->exec("CREATE TABLE IF NOT EXISTS reading_plan_rows (
+    period_key CHAR(7) NOT NULL PRIMARY KEY,
+    extra_rows TINYINT UNSIGNED NOT NULL DEFAULT 0
+)");
 $stmt = $pdo->prepare('INSERT IGNORE INTO reading_plan (id, start_date, pages_per_day) VALUES (1, ?, ?)');
 $stmt->execute([PLAN_START, PLAN_DEFAULT_RATE]);
 
@@ -28,6 +34,13 @@ function plan_fail(int $status, string $message): void {
     exit;
 }
 
+function plan_key(array $data): string {
+    $key = (string) ($data['period_key'] ?? '');
+    if (!preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $key)) plan_fail(400, 'Mois invalide.');
+    if ($key < substr(PLAN_START, 0, 7)) plan_fail(400, 'L’objectif commence le 1er janvier 2027.');
+    return $key;
+}
+
 function plan_state(PDO $pdo): array {
     $plan = $pdo->query('SELECT start_date, pages_per_day FROM reading_plan WHERE id = 1')->fetch();
     $books = $pdo->query('SELECT book_id, period_key, position FROM reading_plan_books ORDER BY period_key, position')->fetchAll();
@@ -35,6 +48,8 @@ function plan_state(PDO $pdo): array {
         $b['book_id'] = (int) $b['book_id'];
         $b['position'] = (int) $b['position'];
     }
+    $rows = $pdo->query('SELECT period_key, extra_rows FROM reading_plan_rows WHERE extra_rows > 0')->fetchAll();
+    foreach ($rows as &$r) $r['extra_rows'] = (int) $r['extra_rows'];
     $stmt = $pdo->prepare('
         SELECT rl.book_id, rl.log_date, SUM(rl.pages_read) AS pages
         FROM reading_log rl
@@ -53,6 +68,7 @@ function plan_state(PDO $pdo): array {
         'start_date' => $plan['start_date'],
         'pages_per_day' => (int) $plan['pages_per_day'],
         'books' => $books,
+        'rows' => $rows,
         'logs' => $logs,
     ];
 }
@@ -72,10 +88,15 @@ switch ($_SERVER['REQUEST_METHOD']) {
             if ($rate < 5 || $rate > 500) plan_fail(400, 'Choisis un rythme entre 5 et 500 pages par jour.');
             $pdo->prepare('UPDATE reading_plan SET pages_per_day = ? WHERE id = 1')->execute([$rate]);
 
+        } elseif ($action === 'rows') {
+            $key = plan_key($data);
+            $extra = (int) ($data['extra_rows'] ?? -1);
+            if ($extra < 0 || $extra > PLAN_MAX_EXTRA_ROWS) plan_fail(400, 'Tu peux ajouter jusqu’à ' . PLAN_MAX_EXTRA_ROWS . ' lignes par mois.');
+            $pdo->prepare('INSERT INTO reading_plan_rows (period_key, extra_rows) VALUES (?, ?) ON DUPLICATE KEY UPDATE extra_rows = VALUES(extra_rows)')
+                ->execute([$key, $extra]);
+
         } elseif ($action === 'add') {
-            $key = (string) ($data['period_key'] ?? '');
-            if (!preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $key)) plan_fail(400, 'Mois invalide.');
-            if ($key < substr(PLAN_START, 0, 7)) plan_fail(400, 'L’objectif commence le 1er janvier 2027.');
+            $key = plan_key($data);
             $stmt = $pdo->prepare('SELECT id FROM books WHERE id = ? AND is_wishlist = 0');
             $stmt->execute([$bookId]);
             if (!$stmt->fetch()) plan_fail(404, 'Livre introuvable dans ta bibliothèque.');

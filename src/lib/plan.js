@@ -89,6 +89,8 @@ export function keyForDate(date, planStart) {
 
 export const suggestedTarget = (period, pagesPerDay) => period.days * pagesPerDay;
 
+export const MAX_EXTRA_ROWS = 20;
+
 const bookPages = (book) => Number(book?.page_count) || 0;
 
 export function summarizePeriod({ period, plan, books, today }) {
@@ -96,6 +98,10 @@ export function summarizePeriod({ period, plan, books, today }) {
   const entries = plan.books
     .filter((e) => e.period_key === period.key)
     .sort((a, b) => a.position - b.position);
+  // Une ligne par semaine, plus celles ajoutées à la main.
+  const extraRows =
+    (plan.rows || []).find((r) => r.period_key === period.key)?.extra_rows || 0;
+  const rows = Math.max(period.weeks.length + extraRows, entries.length);
   const target = suggestedTarget(period, plan.pages_per_day);
   const selected = entries.map((e) => byId.get(e.book_id)).filter(Boolean);
   const selectedPages = selected.reduce((s, b) => s + bookPages(b), 0);
@@ -182,7 +188,8 @@ export function summarizePeriod({ period, plan, books, today }) {
     goal,
     selectedPages,
     remaining: target - selectedPages,
-    openSlots: Math.max(0, period.weeks.length - entries.length),
+    rows,
+    openSlots: rows - entries.length,
     read,
     weeks,
     status,

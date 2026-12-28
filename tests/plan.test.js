@@ -172,3 +172,22 @@ test("l’impact d’un livre indique ce qu’il reste pour les semaines suivant
   assert.deepEqual(impactOf({ remaining: 300, openSlots: 1 }, 340), { kind: "last", diff: 40 });
   assert.deepEqual(impactOf({ remaining: 300, openSlots: 1 }, 250), { kind: "last", diff: -50 });
 });
+
+test("les lignes ajoutées s’additionnent aux semaines sans changer l’objectif", () => {
+  const plan = {
+    start_date: START,
+    pages_per_day: 45,
+    books: [{ book_id: 1, period_key: "2027-02", position: 1 }],
+    rows: [{ period_key: "2027-02", extra_rows: 2 }],
+    logs: [],
+  };
+  const summary = (key, p = plan) =>
+    summarizePeriod({ period: periodFor(key, START), plan: p, books, today: "2026-12-14" });
+  const feb = summary("2027-02");
+  assert.equal(feb.rows, 6);
+  assert.equal(feb.openSlots, 5);
+  assert.equal(feb.goal, 1260);
+  assert.equal(suggestionsFor(feb, books, [1]).ideal, 172); // 860 p. réparties sur 5 lignes
+  assert.equal(summary("2027-03").rows, 4); // les autres mois ne bougent pas
+  assert.equal(summary("2027-02", { ...plan, rows: undefined }).rows, 4);
+});
