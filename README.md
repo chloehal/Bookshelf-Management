@@ -60,20 +60,11 @@ Les fichiers de production sont générés dans `dist/`.
 3. Uploader le contenu de `dist/` dans `public_html/`
 4. Accéder à `/api/seed.php` pour importer les livres initiaux (une seule fois)
 
-### Déploiement automatique (GitHub Actions)
+### Déploiement automatique (Git)
 
-Ajouter ces secrets dans GitHub (Settings > Secrets > Actions) :
-
-| Secret | Description |
-|--------|-------------|
-| `FTP_HOST` | Serveur FTP Hostinger |
-| `FTP_USER` | Utilisateur FTP |
-| `FTP_PASSWORD` | Mot de passe FTP |
-| `DB_NAME` | Nom de la base de données |
-| `DB_USER` | Utilisateur de la base de données |
-| `DB_PASSWORD` | Mot de passe de la base de données |
-
-Chaque push sur `main` déclenche le build et le déploiement automatique.
+Le repo est connecté à Hostinger, qui construit et publie le site depuis `main`.
+Voir « Déploiement Git direct dans Hostinger » plus bas pour les réglages.
+Aucun secret GitHub n’est nécessaire.
 
 ## Structure du projet
 
@@ -84,18 +75,16 @@ Chaque push sur `main` déclenche le build et le déploiement automatique.
 ├── vite.config.js                # Configuration Vite
 ├── schema.sql                    # Structure de la base de données
 ├── .htaccess                     # Sécurité et HTTPS
-├── api/
-│   ├── config.example.php        # Template de configuration BDD
-│   ├── books.php                 # CRUD livres
-│   ├── read.php                  # Toggle lu/non lu
-│   ├── rate.php                  # Notes (1-5 étoiles)
-│   ├── wishlist.php              # Wishlist (marquer comme acheté)
-│   ├── challenge.php             # CRUD challenge
-│   ├── loans.php                 # Gestion des emprunts
-│   ├── migrate.php               # Migrations de schéma
-│   └── seed.php                  # Import initial des livres
-└── .github/workflows/
-    └── deploy.yml                # Déploiement automatique
+└── api/
+    ├── config.example.php        # Template de configuration BDD
+    ├── books.php                 # CRUD livres
+    ├── read.php                  # Toggle lu/non lu
+    ├── rate.php                  # Notes (1-5 étoiles)
+    ├── wishlist.php              # Wishlist (marquer comme acheté)
+    ├── challenge.php             # CRUD challenge
+    ├── loans.php                 # Gestion des emprunts
+    ├── migrate.php               # Migrations de schéma
+    └── seed.php                  # Import initial des livres
 ```
 
 ## Refonte mobile (React + shadcn/ui)
@@ -220,9 +209,6 @@ Le build génère `dist/api/config.php` depuis ces variables ; il ne copie jamai
 le fichier privé local `api/config.php`. Ces identifiants ne sont pas inclus dans
 le JavaScript du navigateur et ne sont pas affichés dans les journaux de build.
 Sans ces variables, l’API renvoie un message JSON de configuration manquante.
-
-Le déploiement Git direct Hostinger ne nécessite pas les secrets FTP GitHub :
-ceux-ci concernent seulement le workflow GitHub Actions optionnel.
 
 ## Recherche ISBN : complément BnF
 
