@@ -8,7 +8,7 @@ import {
   Heart,
   Trophy,
   Target,
-  Shuffle,
+  Gift,
   ChartNoAxesCombined,
   ChevronRight,
   ArrowUpRight,
@@ -26,10 +26,10 @@ import {
   ReadingPage,
   LoansPage,
   ChallengePage,
-  QuizPage,
 } from "./pages/reading";
 import { StatsPage } from "./pages/stats";
 import { PlanPage } from "./pages/plan";
+import { BlindDatePage } from "./pages/blind-date";
 import { api } from "./lib/api";
 const navigation = [
   ["home", "Aujourd’hui", House],
@@ -163,7 +163,7 @@ export default function App() {
     ["objectif", "Objectif mensuel", "Un livre par semaine, compté en pages", Target],
     ["challenge", "Mon challenge", "Une année, des histoires", Trophy],
     ["stats", "Mes statistiques", "Retrouver ton rythme", ChartNoAxesCombined],
-    ["quiz", "Que lire ensuite ?", "Laisser parler tes envies", Shuffle],
+    ["quiz", "Que lire ensuite ?", "Un rendez-vous à l’aveugle avec ta pile à lire", Gift],
     [
       "import",
       "Ajouter ou compléter mes livres",
@@ -286,7 +286,7 @@ export default function App() {
               {page === "loans" && <LoansPage {...props} />}
               {page === "challenge" && <ChallengePage {...props} />}
               {page === "objectif" && <PlanPage {...props} />}
-              {page === "quiz" && <QuizPage {...props} />}
+              {page === "quiz" && <BlindDatePage {...props} />}
               {page === "stats" && <StatsPage {...props} />}
               {(page === "import" || page === "reconciliation") && (
                 <ImportPage {...props} route={page} />
