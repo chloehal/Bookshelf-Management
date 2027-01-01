@@ -54,6 +54,7 @@ test("charge les six ressources sans mutation", async () => {
     books: [],
     current: [],
     loans: [],
+    challenges: [],
     challenge: null,
     log: [],
     plan: null,

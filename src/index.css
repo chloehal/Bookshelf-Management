@@ -1021,6 +1021,30 @@
     gap: 8px;
     padding-top: 16px;
   }
+  .challenge-new-year {
+    @apply rounded-xl border bg-card shadow-sm;
+    padding: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .challenge-new-year h2 {
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .challenge-new-year p {
+    font-size: 14px;
+    color: var(--muted-foreground);
+    margin-top: 4px;
+  }
+  .challenge-status {
+    font-size: 13px;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
   .challenge-banner {
     @apply rounded-xl border bg-card shadow-sm;
     padding: 24px;

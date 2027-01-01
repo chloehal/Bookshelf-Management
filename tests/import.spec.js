@@ -449,7 +449,7 @@ async function setup(
             : name === "loans.php"
               ? data.loans
               : name === "challenge.php"
-                ? data.challenge
+                ? data.challenges
                 : url.searchParams.get("action") === "heatmap"
                   ? data.log
                   : data.current,

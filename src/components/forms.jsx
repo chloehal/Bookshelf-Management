@@ -74,7 +74,7 @@ export function FormModal({ modal, onClose, data, mutate }) {
     edit: "Modifier le livre",
     progress: "Un peu plus loin.",
     loan: "Prêter un livre",
-    challenge: "Mon objectif de lecture",
+    challenge: `Mon objectif ${new Date().getFullYear()}`,
     selectChallenge: "Ajouter au challenge",
     confirm: modal.title,
   };
@@ -116,7 +116,8 @@ export function FormModal({ modal, onClose, data, mutate }) {
         const goal = Number(value);
         if (!Number.isInteger(goal) || goal < 1)
           throw new Error("Choisis un objectif supérieur à zéro.");
-        operation = () => api.createChallenge(goal);
+        operation = () =>
+          api.createChallenge(goal, new Date().getFullYear());
       }
       if (modal.type === "confirm") operation = modal.action;
       await mutate(operation, modal.success || "C’est enregistré.");
@@ -162,6 +163,8 @@ export function FormModal({ modal, onClose, data, mutate }) {
                   ? "Les détails qui rendent ce livre unique."
                   : modal.type === "selectChallenge"
                     ? "Choisis parmi les livres de ta bibliothèque."
+                    : modal.type === "challenge" && data.challenge
+                      ? `Le bilan ${data.challenge.year} sera figé et restera consultable.`
                     : "Quelques détails, et le tour est joué."}
           </DialogDescription>
         </DialogHeader>

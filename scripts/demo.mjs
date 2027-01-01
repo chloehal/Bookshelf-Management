@@ -16,7 +16,7 @@ http
           : name === "loans.php"
             ? data.loans
             : name === "challenge.php"
-              ? data.challenge
+              ? data.challenges
               : name === "plan.php"
                 ? data.plan
                 : action === "heatmap"
@@ -42,10 +42,8 @@ http
           data.books = data.books.filter((b) => b.id !== body.id);
           data.current = data.current.filter((b) => b.book_id !== body.id);
           data.loans = data.loans.filter((b) => b.book_id !== body.id);
-          if (data.challenge)
-            data.challenge.books = data.challenge.books.filter(
-              (b) => b.id !== body.id,
-            );
+          for (const challenge of data.challenges)
+            challenge.books = challenge.books.filter((b) => b.id !== body.id);
         }
       }
       if (name === "rate.php" && book) book.rating = body.rating || null;
@@ -88,19 +86,21 @@ http
           });
       }
       if (name === "challenge.php") {
-        if (req.method === "DELETE") data.challenge = null;
-        else if (action === "add_book") data.challenge.books.push(book);
+        const [latest] = data.challenges;
+        if (req.method === "DELETE") data.challenges.shift();
+        else if (action === "add_book") latest.books.push(book);
         else if (action === "remove_book")
-          data.challenge.books = data.challenge.books.filter(
-            (b) => b.id !== body.book_id,
-          );
-        else
-          data.challenge = {
+          latest.books = latest.books.filter((b) => b.id !== body.book_id);
+        else {
+          // Le bilan précédent est figé : ses livres ne suivent plus la bibliothèque.
+          if (latest) latest.books = structuredClone(latest.books);
+          data.challenges.unshift({
             id: sequence++,
-            year: new Date().getFullYear(),
+            year: body.year,
             goal: body.goal,
             books: [],
-          };
+          });
+        }
       }
       if (name === "plan.php") {
         const plan = data.plan;

@@ -109,7 +109,7 @@ export const fixture = {
       author: "Romain Gary",
     },
   ],
-  challenge: { id: 1, year: 2026, goal: 12, books: [] },
+  challenges: [{ id: 1, year: 2026, goal: 12, archived: false, books: [] }],
   plan: {
     start_date: "2027-01-01",
     pages_per_day: 45,
@@ -124,4 +124,4 @@ export const fixture = {
     },
   ],
 };
-fixture.challenge.books = [fixture.books[0], fixture.books[1]];
+fixture.challenges[0].books = [fixture.books[0], fixture.books[1]];
