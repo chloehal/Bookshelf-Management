@@ -214,7 +214,12 @@ export function LoansPage({ data, openBook, openModal, run, busy }) {
 }
 export function ChallengePage({ data, openBook, openModal, run, busy }) {
   const [result, setResult] = useState(null);
-  const challenge = data.challenge,
+  const [selectedYear, setSelectedYear] = useState(null);
+  const year = new Date().getFullYear(),
+    challenge =
+      data.challenges.find((c) => c.year === selectedYear) || data.challenge,
+    archived = !!challenge && challenge.id !== data.challenge.id,
+    canStartYear = !!data.challenge && data.challenge.year < year,
     read = challenge?.books.filter((b) => b.is_read).length || 0;
   function draw() {
     const unread = challenge.books.filter((b) => !b.is_read);
@@ -230,8 +235,37 @@ export function ChallengePage({ data, openBook, openModal, run, busy }) {
     <>
       <PageHeading
         eyebrow="À TON RYTHME"
-        title={`Challenge ${challenge?.year || new Date().getFullYear()}.`}
+        title={`Challenge ${challenge?.year || year}.`}
       />
+      {data.challenges.length > 1 && (
+        <Tabs
+          className="mb-6"
+          value={String(challenge.year)}
+          onValueChange={(value) => setSelectedYear(Number(value))}
+        >
+          <TabsList aria-label="Année du challenge">
+            {data.challenges.map((c) => (
+              <TabsTrigger key={c.id} value={String(c.year)}>
+                {c.year}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      )}
+      {canStartYear && (
+        <div className="challenge-new-year">
+          <div>
+            <h2>Place à {year} !</h2>
+            <p>
+              Marque d’abord tes dernières lectures {data.challenge.year} : son
+              bilan sera figé, puis gardé en archive.
+            </p>
+          </div>
+          <Button onClick={() => openModal({ type: "challenge" })}>
+            Créer mon challenge {year}
+          </Button>
+        </div>
+      )}
       {!challenge ? (
         <Empty
           icon={Trophy}
@@ -245,7 +279,9 @@ export function ChallengePage({ data, openBook, openModal, run, busy }) {
         <>
           <div className="challenge-banner">
             <div>
-              <span className="eyebrow">MON OBJECTIF</span>
+              <span className="eyebrow">
+                {archived ? "MON BILAN" : "MON OBJECTIF"}
+              </span>
               <h2>
                 {read}
                 <span> / {challenge.goal} livres</span>
@@ -253,7 +289,9 @@ export function ChallengePage({ data, openBook, openModal, run, busy }) {
               <p>
                 {read >= challenge.goal
                   ? "Objectif atteint. Bravo pour ces belles lectures !"
-                  : `Encore ${challenge.goal - read} histoires pour atteindre ton objectif.`}
+                  : archived
+                    ? `${read} ${read > 1 ? "livres lus" : "livre lu"} dans ta sélection ${challenge.year}.`
+                    : `Encore ${challenge.goal - read} histoires pour atteindre ton objectif.`}
               </p>
             </div>
             <div>
@@ -266,97 +304,117 @@ export function ChallengePage({ data, openBook, openModal, run, busy }) {
           </div>
           <div className="section-title">
             <h2>La sélection</h2>
-            <Button
-              variant="outline"
-              onClick={() => openModal({ type: "selectChallenge" })}
-            >
-              <Plus size={16} />
-              Ajouter un livre
-            </Button>
+            {!archived && (
+              <Button
+                variant="outline"
+                onClick={() => openModal({ type: "selectChallenge" })}
+              >
+                <Plus size={16} />
+                Ajouter un livre
+              </Button>
+            )}
           </div>
           <div className="paper-card">
             {challenge.books.map((b) => (
               <BookRow
                 key={b.id}
-                book={data.books.find((x) => x.id === b.id) || b}
+                book={{
+                  ...(data.books.find((x) => x.id === b.id) || b),
+                  is_read: b.is_read,
+                }}
                 onOpen={openBook}
               >
-                <Button
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() =>
-                    run(() => api.toggleRead(b.id), "Statut enregistré.")
-                  }
-                >
-                  {b.is_read ? "Lu ✓" : "Marquer lu"}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Retirer ${b.title} du challenge`}
-                  disabled={busy}
-                  onClick={() =>
-                    run(
-                      () => api.challengeBook("remove", b.id),
-                      "Livre retiré du challenge.",
-                    )
-                  }
-                >
-                  <Trash2 size={15} />
-                </Button>
+                {archived ? (
+                  <span className="challenge-status">
+                    {b.is_read ? "Lu ✓" : "Non lu"}
+                  </span>
+                ) : (
+                  <>
+                    <Button
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() =>
+                        run(() => api.toggleRead(b.id), "Statut enregistré.")
+                      }
+                    >
+                      {b.is_read ? "Lu ✓" : "Marquer lu"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Retirer ${b.title} du challenge`}
+                      disabled={busy}
+                      onClick={() =>
+                        run(
+                          () => api.challengeBook("remove", b.id),
+                          "Livre retiré du challenge.",
+                        )
+                      }
+                    >
+                      <Trash2 size={15} />
+                    </Button>
+                  </>
+                )}
               </BookRow>
             ))}
             {!challenge.books.length && (
               <Empty title="Ta sélection commence ici." />
             )}
           </div>
-          <section className="roulette-card">
-            <Shuffle size={24} />
-            <h2>Un peu de hasard ?</h2>
-            <p>
-              Un livre de ton challenge… ou un joker pour choisir librement.
-            </p>
-            <Button
-              onClick={draw}
-              disabled={!challenge.books.some((b) => !b.is_read)}
-            >
-              Tirer ma prochaine lecture
-            </Button>
-            {result && (
-              <div className="roulette-result" aria-live="polite">
-                <span className="eyebrow">
-                  {result.joker ? "JOKER" : "TA PROCHAINE LECTURE"}
-                </span>
-                <h3>{result.joker ? "Carte blanche." : result.title}</h3>
+          {!archived && (
+            <>
+              <section className="roulette-card">
+                <Shuffle size={24} />
+                <h2>Un peu de hasard ?</h2>
                 <p>
-                  {result.joker
-                    ? "Choisis le livre qui te fait envie."
-                    : result.author}
+                  Un livre de ton challenge… ou un joker pour choisir librement.
                 </p>
-                {!result.joker && (
-                  <Button variant="outline" onClick={() => openBook(result.id)}>
-                    Voir le livre <ArrowUpRight size={16} />
-                  </Button>
+                <Button
+                  onClick={draw}
+                  disabled={!challenge.books.some((b) => !b.is_read)}
+                >
+                  Tirer ma prochaine lecture
+                </Button>
+                {result && (
+                  <div className="roulette-result" aria-live="polite">
+                    <span className="eyebrow">
+                      {result.joker ? "JOKER" : "TA PROCHAINE LECTURE"}
+                    </span>
+                    <h3>{result.joker ? "Carte blanche." : result.title}</h3>
+                    <p>
+                      {result.joker
+                        ? "Choisis le livre qui te fait envie."
+                        : result.author}
+                    </p>
+                    {!result.joker && (
+                      <Button
+                        variant="outline"
+                        onClick={() => openBook(result.id)}
+                      >
+                        Voir le livre <ArrowUpRight size={16} />
+                      </Button>
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
-          </section>
-          <Button
-            variant="ghost"
-            className="text-destructive"
-            onClick={() =>
-              openModal({
-                type: "confirm",
-                title: "Supprimer le challenge ?",
-                description:
-                  "L’objectif et sa sélection seront supprimés. Les livres restent dans ta bibliothèque.",
-                action: () => api.deleteChallenge(),
-                success: "Challenge supprimé.",
-              })
-            }
-          >
-            Supprimer le challenge
-          </Button>
+              </section>
+              <Button
+                variant="ghost"
+                className="text-destructive"
+                onClick={() =>
+                  openModal({
+                    type: "confirm",
+                    title: `Supprimer le challenge ${challenge.year} ?`,
+                    description:
+                      "L’objectif et sa sélection seront supprimés. Les livres restent dans ta bibliothèque.",
+                    action: () => api.deleteChallenge(),
+                    success: "Challenge supprimé.",
+                  })
+                }
+              >
+                Supprimer le challenge
+              </Button>
+            </>
+          )}
         </>
       )}
     </>

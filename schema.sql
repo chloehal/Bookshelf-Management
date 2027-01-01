@@ -40,6 +40,15 @@ CREATE TABLE IF NOT EXISTS challenge_books (
   FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
 );
 
+-- Livres lus d’un challenge archivé, figés à l’ouverture de l’année suivante.
+CREATE TABLE IF NOT EXISTS challenge_results (
+  challenge_id INT NOT NULL,
+  book_id INT NOT NULL,
+  PRIMARY KEY (challenge_id, book_id),
+  FOREIGN KEY (challenge_id) REFERENCES challenge(id) ON DELETE CASCADE,
+  FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS currently_reading (
   id INT AUTO_INCREMENT PRIMARY KEY,
   book_id INT NOT NULL UNIQUE,

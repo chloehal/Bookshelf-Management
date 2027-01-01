@@ -33,7 +33,7 @@ export function createApi(fetcher = (...args) => fetch(...args)) {
   return {
     request,
     async load() {
-      const [books, current, loans, challenge, log, plan] = await Promise.all([
+      const [books, current, loans, challengeData, log, plan] = await Promise.all([
         request("books.php"),
         request("reading.php?action=current"),
         request("loans.php"),
@@ -44,11 +44,14 @@ export function createApi(fetcher = (...args) => fetch(...args)) {
       ]);
       if (![books, current, loans, log].every(Array.isArray))
         throw new Error("Les données reçues sont incomplètes. Réessaie.");
+      // Une ancienne version du serveur renvoie un seul challenge (ou null).
+      const challenges = [challengeData].flat().filter(Boolean);
       return {
         books,
         current,
         loans,
-        challenge,
+        challenges,
+        challenge: challenges[0] || null,
         log,
         plan: plan && Array.isArray(plan.books) ? plan : null,
       };
@@ -76,7 +79,8 @@ export function createApi(fetcher = (...args) => fetch(...args)) {
       request("loans.php", "POST", { book_id, person, loan_date }),
     returnLoan: (id) => request("loans.php", "POST", { action: "return", id }),
     deleteLoan: (id) => request("loans.php", "DELETE", { id }),
-    createChallenge: (goal) => request("challenge.php", "POST", { goal }),
+    createChallenge: (goal, year) =>
+      request("challenge.php", "POST", { goal, year }),
     deleteChallenge: () => request("challenge.php", "DELETE"),
     planBook: (action, book_id, extra = {}) =>
       request("plan.php", "POST", { action, book_id, ...extra }),

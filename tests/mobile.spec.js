@@ -14,7 +14,7 @@ async function setup(page) {
           : name === "loans.php"
             ? data.loans
             : name === "challenge.php"
-              ? data.challenge
+              ? data.challenges
               : name === "plan.php"
                 ? data.plan
                 : url.searchParams.get("action") === "heatmap"
@@ -54,6 +54,15 @@ async function setup(page) {
     }
     if (name === "plan.php" && body.action === "rows")
       data.plan.rows = [{ period_key: body.period_key, extra_rows: body.extra_rows }];
+    if (name === "challenge.php" && !url.searchParams.has("action"))
+      data.challenges = [
+        { id: 2, year: body.year, goal: body.goal, books: [] },
+        ...data.challenges,
+      ];
+    if (name === "read.php") {
+      const book = data.books.find((b) => b.id === body.id);
+      book.is_read = !book.is_read;
+    }
     if (name === "wishlist.php")
       data.books.find((b) => b.id === body.id).is_wishlist = false;
     if (name === "loans.php" && body.action === "return")
@@ -395,4 +404,50 @@ test("on peut ajouter et supprimer des lignes dans l’objectif mensuel", async 
   await expect(page.getByLabel("Chercher un livre à ajouter")).toBeFocused();
   await page.getByRole("button", { name: "Supprimer la ligne 5" }).click();
   await expect(lines).toHaveCount(4);
+});
+
+test("ouvrir l’année 2027 garde le challenge 2026 en archive", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2027-01-02T12:00:00"));
+  const { writes } = await setup(page);
+  await page.goto("/#/challenge");
+  const main = page.locator("main");
+  await expect(
+    main.getByRole("heading", { name: "Challenge 2026." }),
+  ).toBeVisible();
+  await expect(
+    main.getByRole("button", { name: "Ajouter un livre", exact: true }),
+  ).toBeVisible();
+  await main.getByRole("button", { name: "Créer mon challenge 2027" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Le bilan 2026 sera figé et restera consultable.",
+  );
+  await page.getByLabel("Nombre de livres à lire").fill("20");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(
+    main.getByRole("heading", { name: "Challenge 2027." }),
+  ).toBeVisible();
+  await expect(main.getByText("/ 20 livres")).toBeVisible();
+  expect(writes.at(-1).body).toEqual({ goal: 20, year: 2027 });
+
+  await main.getByRole("tab", { name: "2026" }).click();
+  await expect(main.getByText("/ 12 livres")).toBeVisible();
+  await expect(main.getByText("Lu ✓")).toBeVisible();
+  await expect(main.getByText("Non lu")).toBeVisible();
+  await expect(main.getByRole("button", { name: /^Retirer/ })).toHaveCount(0);
+  await expect(
+    main.getByRole("button", { name: "Supprimer le challenge" }),
+  ).toHaveCount(0);
+});
+
+test("l’accueil propose le challenge de la nouvelle année", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2027-01-02T12:00:00"));
+  await setup(page);
+  await expect(page.getByText("Challenge 2027", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Créer mon challenge" }),
+  ).toBeVisible();
 });

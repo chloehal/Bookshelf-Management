@@ -23,7 +23,9 @@ export function HomePage({ data, navigate, openBook, openModal }) {
           !data.current.some((c) => c.book_id === b.id),
       )
       .slice(0, 4),
-    challengeRead = data.challenge?.books.filter((b) => b.is_read).length || 0;
+    year = new Date().getFullYear(),
+    challenge = data.challenge?.year >= year ? data.challenge : null,
+    challengeRead = challenge?.books.filter((b) => b.is_read).length || 0;
   return (
     <>
       <PageHeading
@@ -97,7 +99,7 @@ export function HomePage({ data, navigate, openBook, openModal }) {
           <Card className="gap-4">
             <CardHeader>
               <CardTitle>
-                Challenge {data.challenge?.year || new Date().getFullYear()}
+                Challenge {challenge?.year || year}
               </CardTitle>
               <CardDescription>Ton objectif de lecture annuel</CardDescription>
               <CardAction>
@@ -105,17 +107,17 @@ export function HomePage({ data, navigate, openBook, openModal }) {
               </CardAction>
             </CardHeader>
             <CardContent>
-              {data.challenge ? (
+              {challenge ? (
                 <>
                   <div className="challenge-number">
                     {challengeRead}
-                    <span>/ {data.challenge.goal}</span>
+                    <span>/ {challenge.goal}</span>
                   </div>
                   <p className="mt-2 mb-4 text-xs text-muted-foreground">
                     livres lus dans ta sélection
                   </p>
                   <Progress
-                    value={percent(challengeRead, data.challenge.goal)}
+                    value={percent(challengeRead, challenge.goal)}
                     aria-label="Progression du challenge"
                   />
                 </>
@@ -130,12 +132,12 @@ export function HomePage({ data, navigate, openBook, openModal }) {
                 variant="outline"
                 size="sm"
                 onClick={() =>
-                  data.challenge
+                  challenge
                     ? navigate("challenge")
                     : openModal({ type: "challenge" })
                 }
               >
-                {data.challenge ? "Voir le challenge" : "Créer mon challenge"}
+                {challenge ? "Voir le challenge" : "Créer mon challenge"}
                 <ArrowRight />
               </Button>
             </CardFooter>
