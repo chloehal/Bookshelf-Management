@@ -290,33 +290,6 @@ test("supprimer un livre exige une confirmation et retire la fiche", async ({
   ).toHaveCount(0);
   expect(writes[0].method).toBe("DELETE");
 });
-test("le quiz conserve les genres des livres lus et termine en sept choix maximum", async ({
-  page,
-}) => {
-  await setup(page);
-  await page.goto("/#/quiz");
-  await page.getByRole("button", { name: "Commencer le quiz" }).click();
-  let seenReadGenre = false;
-  for (let i = 0; i < 7; i++) {
-    if (
-      await page
-        .getByRole("button", { name: "Recommencer", exact: true })
-        .isVisible()
-    )
-      break;
-    const buttons = page.locator(".quiz-duel button");
-    const text = await buttons.allTextContents();
-    const match = text.findIndex(
-      (t) => t.includes("Science-fiction") || t.includes("Voyage"),
-    );
-    if (match >= 0) seenReadGenre = true;
-    await buttons.nth(match >= 0 ? match : 0).click();
-  }
-  await expect(
-    page.getByRole("button", { name: "Recommencer", exact: true }),
-  ).toBeVisible();
-  expect(seenReadGenre).toBe(true);
-});
 test("les états vides et les écrans étroits ne débordent pas", async ({
   page,
 }) => {

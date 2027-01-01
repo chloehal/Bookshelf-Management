@@ -5,7 +5,6 @@ import {
   Trash2,
   Shuffle,
   Trophy,
-  BookOpen,
   Heart,
   ChartNoAxesCombined,
   ChevronRight,
@@ -416,85 +415,6 @@ export function ChallengePage({ data, openBook, openModal, run, busy }) {
             </>
           )}
         </>
-      )}
-    </>
-  );
-}
-export function QuizPage({ data, openBook }) {
-  const genres = [
-    ...new Set(
-      data.books.filter((b) => !b.is_wishlist).flatMap((b) => b.genres || []),
-    ),
-  ];
-  const [pool, setPool] = useState(null),
-    [winner, setWinner] = useState(null),
-    [round, setRound] = useState(0);
-  function start() {
-    const shuffled = [...genres];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    setRound(0);
-    setPool(shuffled);
-    setWinner(shuffled.length === 1 ? shuffled[0] : null);
-  }
-  function choose(genre) {
-    const next = [genre, ...pool.slice(2)];
-    setRound(round + 1);
-    if (next.length === 1 || round + 1 >= 7) setWinner(genre);
-    else setPool(next);
-  }
-  return (
-    <>
-      <PageHeading
-        eyebrow="SUIVRE SON ENVIE"
-        title="Que lire ensuite ?"
-        description="Choisis le genre qui t’attire, duel après duel."
-      />
-      {!genres.length ? (
-        <Empty title="Ta pile à lire est vide." />
-      ) : !pool ? (
-        <div className="quiz-intro">
-          <Shuffle size={32} />
-          <h2>Plutôt ceci… ou cela ?</h2>
-          <p>
-            Quelques choix pour trouver ta prochaine lecture parmi tes livres.
-          </p>
-          <Button onClick={start}>Commencer le quiz</Button>
-        </div>
-      ) : winner ? (
-        <>
-          <div className="quiz-result">
-            <span className="eyebrow">TON ENVIE DU MOMENT</span>
-            <h2>{winner}</h2>
-            <Button variant="outline" onClick={start}>
-              Recommencer
-            </Button>
-          </div>
-          <div className="paper-card">
-            {data.books
-              .filter((b) => !b.is_wishlist && b.genres.includes(winner))
-              .map((b) => (
-                <BookRow key={b.id} book={b} onOpen={openBook}>
-                  {b.is_read && <span className="small-label">Lu</span>}
-                </BookRow>
-              ))}
-          </div>
-        </>
-      ) : (
-        <div className="quiz-duel">
-          {pool.slice(0, 2).map((g, i) => (
-            <button key={g} onClick={() => choose(g)}>
-              <span className="eyebrow">{i ? "OU PLUTÔT" : "AUJOURD’HUI"}</span>
-              <BookOpen size={32} />
-              <strong>{g}</strong>
-              <span>
-                Ça me tente <ArrowUpRight size={16} />
-              </span>
-            </button>
-          ))}
-        </div>
       )}
     </>
   );
